@@ -9,6 +9,7 @@ own catalog processor derives from the spec, in its names:
   spec.providesApis / consumesApis            backstage:providesApi / consumesApi
   spec.dependsOn                              backstage:dependsOn
   spec.memberOf (User), spec.parent (Group)   backstage:memberOf, backstage:childOf
+  spec.morphogen.fills (one ref or a list)    morphogen:fills, an option and the part or role it could fill (D-132)
   spec.type, spec.lifecycle, metadata.tags    backstage:type, lifecycle, tag
   metadata.annotations                        backstage:annotation {backstage:annotationKey: the key}
 
@@ -30,6 +31,7 @@ from pathlib import Path
 import yaml
 
 BS = "https://w3id.org/knowledge-kernel/backstage#"
+MORPHOGEN = "https://w3id.org/knowledge-kernel/morphogen#"
 RDF_TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
 RDFS_LABEL = "http://www.w3.org/2000/01/rdf-schema#label"
 DCT_DESCRIPTION = "http://purl.org/dc/terms/description"
@@ -41,7 +43,7 @@ KINDS = {"component": "Component", "resource": "Resource", "system": "System", "
 NODE = {"component", "resource"}
 # Backstage's default kind for a ref in each field (descriptor format, "entity references"); dependsOn has none.
 DEFAULT_KIND = {"owner": "group", "system": "system", "domain": "domain", "subcomponentOf": "component",
-                "providesApis": "api", "consumesApis": "api", "memberOf": "group", "parent": "group"}
+                "providesApis": "api", "consumesApis": "api", "memberOf": "group", "parent": "group", "fills": "component"}
 
 
 def iri(kind: str, name: str) -> str:
@@ -125,12 +127,12 @@ def encode(text: str, sha: str) -> tuple[list[dict], list[dict], dict]:
         def line(*path):
             return sp.get(path, here)
 
-        def rel(predicate, field, value, path):
+        def rel(predicate, field, value, path, namespace=BS):
             k, n = parse_ref(value, field)
             if not k or (k, n) not in defined:
                 findings.append({"finding": "dangling-ref", "entity": s, "field": field, "ref": str(value),
                                  "line": line(*path)[0]})
-            b.claim(s, BS + predicate, iri(k or "component", n), line(*path))
+            b.claim(s, namespace + predicate, iri(k or "component", n), line(*path))
 
         b.claim(s, RDF_TYPE, BS + KINDS[kind], here)
         b.claim(s, RDFS_LABEL, md.get("title") or md["name"], line("metadata", "title"), entity=False)
@@ -149,6 +151,13 @@ def encode(text: str, sha: str) -> tuple[list[dict], list[dict], dict]:
                 rel("partOf", field, spec[field], ("spec", field))
         if spec.get("parent"):
             rel("childOf", "parent", spec["parent"], ("spec", "parent"))
+        morphogen = spec.get("morphogen")
+        fills = morphogen.get("fills") if isinstance(morphogen, dict) else None
+        if isinstance(fills, str):
+            rel("fills", "fills", fills, ("spec", "morphogen", "fills"), MORPHOGEN)
+        else:
+            for i, value in enumerate(fills or []):
+                rel("fills", "fills", value, ("spec", "morphogen", "fills", i), MORPHOGEN)
         for field, predicate in (("providesApis", "providesApi"), ("consumesApis", "consumesApi"),
                                  ("dependsOn", "dependsOn"), ("memberOf", "memberOf")):
             for i, value in enumerate(spec.get(field) or []):
