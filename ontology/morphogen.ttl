@@ -1,0 +1,19 @@
+@prefix rdfs:      <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:       <http://www.w3.org/2002/07/owl#> .
+@prefix skos:      <http://www.w3.org/2004/02/skos/core#> .
+@prefix morphogen: <https://w3id.org/knowledge-kernel/morphogen#> .
+
+# Morphogen's own fields on a Backstage catalog entity (spec.morphogen, Morphogen schemas/morphogen-spec.v1.json),
+# in Morphogen's names, as backstage.ttl keeps Backstage's (D-132). Only what the kernel needs to walk: which
+# part or role an option could fill.
+
+<https://w3id.org/knowledge-kernel/morphogen>
+    a owl:Ontology ;
+    rdfs:label "Morphogen catalog fields" ;
+    owl:versionInfo "0.1.0" .
+
+# Not kk:fills, which says a module does fill a slot (and types its subject as a module). No domain or range:
+# the claim says nothing more about either end.
+morphogen:fills a owl:ObjectProperty ; rdfs:label "could fill" ; owl:inverseOf morphogen:filledBy ;
+    skos:definition "The entity is an option that could fill this part or role (spec.morphogen.fills); not that it does." .
+morphogen:filledBy a owl:ObjectProperty ; rdfs:label "could be filled by" .

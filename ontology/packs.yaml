@@ -182,6 +182,14 @@ profile:
     note: kept in Backstage's own terms, as BPMN is kept in BBO's; where kk-tosca or ORG name the same concept,
       mappings.ttl says so (catalog-info.yaml is read by encoder-backstage)
     load_when: always (Substrate's map; any team that keeps a Backstage catalog)
+  - id: morphogen
+    owns: which part or role a catalog option could fill — Morphogen's spec.morphogen.fills on a Backstage entity (D-132)
+    iri: https://w3id.org/knowledge-kernel/morphogen#
+    file: morphogen.ttl
+    license: Apache-2.0
+    pin: 'OpenReplicant/Morphogen schemas/morphogen-spec.v1.json at 4362bc7: Option.fills'
+    note: Morphogen's own name, read from catalog-info.yaml by encoder-backstage; not kk:fills, a module in a slot
+    load_when: always, with backstage
   - id: wikidata
     owns: nothing new — the Wikidata properties and constraint kinds Substrate's store uses (instance of, subclass of,
       has part, object has role, described at URL, point in time, property constraints), under Wikidata's own IRIs (D-102)

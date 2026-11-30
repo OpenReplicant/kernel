@@ -19,16 +19,16 @@ begin
   end if;
   raise notice 'ok: every self-encoder property is approved';
 
-  -- Every kk/kkt/kkp/backstage/substrate property typed in a pack is approved.
+  -- Every kk/kkt/kkp/backstage/substrate/morphogen property typed in a pack is approved.
   select count(*) into n from kernel.claim c
   where c.predicate = kernel.expand('rdf:type')
     and c.object_entity in (kernel.expand('rdf:Property'), kernel.expand('owl:ObjectProperty'),
                             kernel.expand('owl:DatatypeProperty'), kernel.expand('owl:AnnotationProperty'))
     and c.subject like 'https://w3id.org/knowledge-kernel/%';
-  if n <> 64 then
-    raise exception 'T3: expected 64 kk/kkt/kkp/backstage/substrate properties typed, found %', n;
+  if n <> 66 then
+    raise exception 'T3: expected 66 kk/kkt/kkp/backstage/substrate/morphogen properties typed, found %', n;
   end if;
-  raise notice 'ok: 64 kk/kkt/kkp/backstage/substrate properties typed';
+  raise notice 'ok: 66 kk/kkt/kkp/backstage/substrate/morphogen properties typed';
 
   -- Milestone 2 vocabularies (D-47): the BBO and SOSA terms the process and devops modules write.
   select string_agg(p, ', ') into missing

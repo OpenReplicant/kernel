@@ -7,7 +7,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
-from encoder_backstage.encode import BS, RDF_TYPE, RDFS_LABEL, encode, parse_ref, supersede  # noqa: E402
+from encoder_backstage.encode import BS, MORPHOGEN, RDF_TYPE, RDFS_LABEL, encode, parse_ref, supersede  # noqa: E402
 
 checks = []
 
@@ -60,6 +60,45 @@ check("a ref to an undefined entity is a finding, and still claimed",
 check("refs: kind and namespace", parse_ref("component:default/x", "dependsOn") == ("component", "x")
       and parse_ref("platform", "owner") == ("group", "platform") and parse_ref("x", "dependsOn") == (None, "x"))
 check("an empty file states nothing", encode("", "0" * 64) == ([], [], {}))
+
+# Morphogen's options (D-132): spec.morphogen.fills becomes an edge to each part or role it could fill.
+options = """apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata: {name: backend}
+spec: {type: role, lifecycle: experimental}
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata: {name: one}
+spec:
+  lifecycle: candidate
+  morphogen:
+    fills: component:default/backend
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata: {name: two}
+spec:
+  lifecycle: candidate
+  morphogen:
+    fills:
+    - backend
+    - component:default/elsewhere
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata: {name: odd}
+spec: {lifecycle: candidate, morphogen: not-a-mapping}
+"""
+o_ops, o_findings, o_counts = encode(options, "0" * 64)
+edges = [(op["subject"], op["object"]["entity"], op["references"][0]["span"]["start_line"])
+         for op in o_ops if op["predicate"] == MORPHOGEN + "fills"]
+check("fills is an edge from the option, one ref or a list, each citing its line",
+      edges == [("urn:kk:node:one", "urn:kk:node:backend", 12), ("urn:kk:node:two", "urn:kk:node:backend", 21),
+                ("urn:kk:node:two", "urn:kk:node:elsewhere", 22)])
+check("a filled part the file does not define is a finding, and still claimed",
+      [f["ref"] for f in o_findings] == ["component:default/elsewhere"])
+check("a spec.morphogen that is not a mapping states no edge and does not crash", o_counts == {"Component": 4})
 
 # Re-reading a changed file: the same statement is superseded by itself, a dropped one retracted.
 cs = {"ops": [dict(op) for op in ops]}
